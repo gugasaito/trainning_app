@@ -96,8 +96,8 @@ nav button:before{display:none}nav button svg{display:block;width:25px;height:25
 .health-metric-pair .hr-hero span{margin:0;font-size:13px}
 .health-metric-pair .health-metric-icon{font-size:26px!important;line-height:1}
 .health-flame{color:#e55b00;display:block;height:26px}.health-flame svg{height:26px;width:26px}
-button.start-workout,button[data-action="start"]{background:#ce4a00;border-color:#ce4a00;color:white}
-button.start-workout:hover,button[data-action="start"]:hover{background:#ac3e00}
+button.start-workout,button[data-action="start"]{background:var(--accent);border-color:var(--accent);color:white}
+button.start-workout:hover,button[data-action="start"]:hover{background:var(--accent);border-color:var(--accent)}
 button.start-workout:disabled,button[data-action="start"]:disabled{opacity:.5}
 
 .health-calorie-metric small,.health-calorie-metric strong{color:#963900}
