@@ -1,3 +1,4 @@
+import {checkedBodyProfile} from './evolution.mjs';
 import {validateResumptions} from './reopen-workout.mjs';
 import {validateActivities} from './activities.mjs';
 import {catalogFor,validateCatalog} from './plans.mjs';
@@ -23,7 +24,7 @@ export function checked(value,exercises){
  for(const item of deletedWorkouts){if(!item||typeof item.id!=='string'||item.id.length>150||trashIds.has(item.id)||!Number.isFinite(item.deletedAt)||typeof item.title!=='string'||item.title.length>500||!Array.isArray(item.records)||!Array.isArray(item.sessions)||item.sessions.some(s=>s.status!=='finished'))throw Error('Treino excluído inválido.');trashIds.add(item.id);checked({app:'full-body-tracker',version:2,records:item.records,sessions:item.sessions,gyms},exercises);}
  validateHealthOwnership(value);
  const activities=validateActivities(value);
- return {...state,...(value.activities!==undefined?{activities}:{}),...(value.catalog?{catalog:structuredClone(value.catalog)}:{}),...(healthSettings?{healthSettings:{enabled:healthSettings.enabled,autoSync:healthSettings.autoSync,consentAt:healthSettings.consentAt,...(healthSettings.timelineEnabled===undefined?{}:{timelineEnabled:healthSettings.timelineEnabled})}}:{}),...(value.programStartDate?{programStartDate:value.programStartDate}:{}),sessions:structuredClone(sessions),gyms:structuredClone(gyms),deletedWorkouts:structuredClone(deletedWorkouts)};
+ return {...state,...(value.bodyProfile===undefined?{}:{bodyProfile:checkedBodyProfile(value.bodyProfile)}),...(value.activities!==undefined?{activities}:{}),...(value.catalog?{catalog:structuredClone(value.catalog)}:{}),...(healthSettings?{healthSettings:{enabled:healthSettings.enabled,autoSync:healthSettings.autoSync,consentAt:healthSettings.consentAt,...(healthSettings.timelineEnabled===undefined?{}:{timelineEnabled:healthSettings.timelineEnabled})}}:{}),...(value.programStartDate?{programStartDate:value.programStartDate}:{}),sessions:structuredClone(sessions),gyms:structuredClone(gyms),deletedWorkouts:structuredClone(deletedWorkouts)};
 }
 export const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function remoteEnvelope(remote,exercises){return {data:checked({...remote.state,sessions:remote.sessions??remote.state?.sessions??[]},exercises),revision:Number.isInteger(remote.revision)?remote.revision:0};}
