@@ -126,3 +126,6 @@ button.start-workout:disabled,button[data-action="start"]:disabled{opacity:.5}
 .activity-hub h2{color:#c34e00}
 .activity-hub button[data-activity-new]{background:var(--accent);border-color:var(--accent);color:#fff}
 .activity-hub button[data-activity-new]:hover{background:var(--accent);border-color:var(--accent)}
+
+.evolution-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.evolution-dates input{width:100%;min-width:0}
