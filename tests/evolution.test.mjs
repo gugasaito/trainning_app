@@ -17,7 +17,7 @@ test('expected is calories only and history excludes the selected window and unr
   return {kind:'activity',records:[],activity:{id,startedAt,endedAt:startedAt+3600000,activeCaloriesKcal:kcal,activityType}};
  };
  const range=['2026-11-30','2026-12-06'];
- const results=evolutionSummary([activity('a','2026-11-23',325),activity('b','2026-11-30',650),
+ const results=evolutionSummary([activity('a','2026-11-23',200),activity('b','2026-11-30',400),
   activity('c','2026-11-23',1300,'Corrida'),activity('d','2026-12-01',null)],[],range);
  assert.equal(results.expected,100);
  assert.equal(results.historical,200);
@@ -43,7 +43,7 @@ test('strength history combines 70% calories and 30% load on the same workout',(
    session:{id,day:'A',status:'finished',startedAt,finishedAt,elapsed:3600000,
     health:{provider:'apple-health',source:'Test',activityType:'Strength',workoutId:id,startedAt,endedAt:finishedAt,updatedAt:finishedAt,activeCaloriesKcal:kcal,heartRateAverageBpm:null,heartRateMinBpm:null,heartRateMaxBpm:null}}};
  };
- const result=evolutionSummary([workout('a','2026-11-23',20,650),workout('b','2026-11-30',100,650)],
+ const result=evolutionSummary([workout('a','2026-11-23',20,400),workout('b','2026-11-30',100,400)],
   [exercise],['2026-11-30','2026-12-06']);
  assert.equal(result.expected,100);
  assert.equal(result.historical,220);
