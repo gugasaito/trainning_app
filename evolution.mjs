@@ -63,7 +63,7 @@ export function evolutionSummary(entries,exercises,range){
   historical.push({duration:r.duration,energy,load,score:load===null?energy:0.7*energy+0.3*load});
  }
  const historicalTime=historical.reduce((sum,r)=>sum+r.duration,0);
- return {duration,volume,calories,rate,expected:rate===null?null:100*rate/650,
+ return {duration,volume,calories,rate,expected:rate===null?null:100*rate/400,
   historical:historicalTime?historical.reduce((sum,r)=>sum+r.score*r.duration,0)/historicalTime:null,
   historicalEnergy:historicalTime?historical.reduce((sum,r)=>sum+r.energy*r.duration,0)/historicalTime:null,
   volumeAdjusted:historical.filter(r=>r.load!==null).length,eligible:valid.length,compared:historical.length,selected:selected.length};
