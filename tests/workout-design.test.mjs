@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {beginWorkout,beginExercise,setDone} from '../workout-actions.mjs';import {createPlan,addCardio,catalogFor,validateCatalog} from '../plans.mjs';import {Accounts,blank,checked} from '../accounts.mjs';import {markExerciseDone} from '../exercise-time.mjs';import {transition} from '../session.mjs';import {workoutMarkup,numericPicker} from '../training-ui.mjs';import {references} from '../gyms.mjs';
+import {beginWorkout,beginExercise,setDone,interruptExercise,seriesImprovement,exerciseDuration} from '../workout-actions.mjs';import {createPlan,addCardio,catalogFor,validateCatalog} from '../plans.mjs';import {Accounts,blank,checked} from '../accounts.mjs';import {markExerciseDone} from '../exercise-time.mjs';import {transition} from '../session.mjs';import {workoutMarkup,numericPicker} from '../training-ui.mjs';import {references} from '../gyms.mjs';
 const base=JSON.parse(fs.readFileSync(new URL('../seed.json',import.meta.url))).exercises,now=1795521600000;
 const initial=()=>({...blank(),gyms:[{id:'g',name:'Centro'}]});
 test('start exercise creates session and interval atomically, requires gym and preserves original',()=>{const d=initial();assert.throws(()=>beginExercise(d,'A1','bad',base,now),/academia/);assert.equal(d.sessions.length,0);const n=beginExercise(d,'A1','g',base,now);assert.equal(n.sessions.length,1);assert.equal(n.sessions[0].exerciseIntervals[0].startedAt,now);assert.equal(n.sessions[0].startedAt,now);assert.ok(n.programStartDate);assert.deepEqual(checked(n,base),n);});
@@ -11,4 +11,48 @@ test('five-workout professor plan survives backup, sync, finished sessions and t
 test('catalog rejects conflicting seed identity, duplicate workouts and invalid cardio',()=>{const d=addCardio(initial(),'A','Esteira',20,()=> 'x');assert.throws(()=>checked({...d,catalog:{...d.catalog,exercises:[{...d.catalog.exercises[0],id:'A1'}]}},base));assert.throws(()=>addCardio(initial(),'A','X',0));assert.throws(()=>checked({...d,catalog:{...d.catalog,exercises:[{...d.catalog.exercises[0],durationMinutes:-1}]}},base));});
 test('references remain restricted by gym and equipment and exclude current session',()=>{const d=initial();d.gyms.push({id:'other',name:'Outra'});d.sessions=[{id:'old',gymId:'g',startedAt:now-1000,status:'finished'},{id:'wrong',gymId:'other',startedAt:now-500,status:'finished'}];d.records=[{sessionId:'old',exercise:'A1',equipment:'Hack',sets:[{value:30,reps:12}]},{sessionId:'wrong',exercise:'A1',equipment:'Hack',sets:[{value:90,reps:3}]}];assert.equal(references(d,base[0],{id:'new',gymId:'g',startedAt:now},'Hack')[0].value,30);assert.equal(references(d,base[0],{id:'new',gymId:'g',startedAt:now},'Livre')[0],null);});
 test('new picker offers zero through 1000 without silently rounding historic fractional data',()=>{const html=numericPicker(12.5,'A1',0,'value','Carga');assert.match(html,/value="0"/);assert.match(html,/value="1000"/);assert.match(html,/selected value="12.5"/);assert.doesNotMatch(html,/value="1001"/);});
-test('active design exposes only active exercise while retaining sticky controls and set actions',()=>{const d=beginExercise(initial(),'A1','g',base,now);const html=workoutMarkup({data:d,exercises:base,session:d.sessions[0],day:'A',planId:'default',gymId:'g',openExercises:new Set(),week:d.sessions[0].week});assert.match(html,/session-sticky/);assert.match(html,/data-set-done/);assert.match(html,/data-add="A1"/);assert.match(html,/data-note="A1"/);assert.match(html,/data-equipment="A1"/);assert.doesNotMatch(html,/data-ex="A2"/);assert.doesNotMatch(html,/Vamos treinar|Semana automática/);});
+test('immersive exercise exposes only its current series and supports interruption',()=>{const d=beginExercise(initial(),'A1','g',base,now);const html=workoutMarkup({data:d,exercises:base,session:d.sessions[0],day:'A',planId:'default',gymId:'g',openExercises:new Set(),week:d.sessions[0].week});assert.match(html,/session-sticky/);assert.match(html,/data-set-done/);assert.doesNotMatch(html,/data-add="A1"|data-set="1"/);assert.match(html,/data-set-done="A1"[^>]+disabled/);assert.match(html,/data-exercise-action="interrupt"/);assert.match(html,/data-note="A1"/);assert.match(html,/data-equipment="A1"/);assert.doesNotMatch(html,/data-ex="A2"/);assert.doesNotMatch(html,/Vamos treinar|Semana automática/);});
+
+test('interruption preserves completed series and excludes the aborted interval and draft',()=>{
+ let data=beginExercise(initial(),'A1','g',base,now);
+ const {id,week}=data.sessions[0];
+ const record={exercise:'A1',week,sessionId:id,date:'',note:'',source:'app',sets:[{value:30,reps:10},{value:40,reps:10},{value:null,reps:null}]};
+ data.records.push(record);
+ const cancelled=interruptExercise(data,id,'A1',base,now+800);
+ assert.deepEqual(cancelled.sessions[0].exerciseIntervals,[]);
+ assert.equal(cancelled.records[0].sets[0].value,null);
+ data=setDone(data,id,'A1',0,base,now+500);
+ const partial=interruptExercise(data,id,'A1',base,now+800);
+ assert.equal(exerciseDuration(partial.sessions[0],'A1'),500);
+ assert.equal(partial.records[0].sets[0].done,true);
+ assert.deepEqual(partial.records[0].sets[1],{value:null,reps:null});
+ assert.equal(partial.sessions[0].completedExerciseIds?.includes('A1')??false,false);
+ assert.deepEqual(checked(partial,base),partial);
+ const resumed=beginExercise(partial,'A1','g',base,now+900);
+ assert.equal(resumed.sessions[0].exerciseIntervals.length,2);
+});
+
+test('rest replaces the series controls until the next series is requested',()=>{
+ let data=beginExercise(initial(),'A1','g',base,now);
+ const {id,week}=data.sessions[0];
+ data.records.push({exercise:'A1',week,sessionId:id,date:'',note:'',sets:[{value:30,reps:10},{value:0,reps:12}]});
+ data=setDone(data,id,'A1',0,base,now+500);
+ const context={data,exercises:base,session:data.sessions[0],day:'A',openExercises:new Set(),week};
+ const resting=workoutMarkup({...context,rest:{exerciseId:'A1',startedAt:now+500}});
+ assert.match(resting,/data-rest-clock="\d+"/);
+ assert.match(resting,/data-next-series/);
+ assert.match(resting,/<fieldset hidden/);
+ assert.doesNotMatch(resting,/data-complete-exercise|data-exercise-action="interrupt"/);
+ const next=workoutMarkup(context);
+ assert.match(next,/Finalizar série/);
+ assert.doesNotMatch(next,/data-set="0"|data-rest-clock|Sua vez|data-set-done="A1"[^>]+disabled/);
+ assert.deepEqual(seriesImprovement(setDone(data,id,'A1',1,base,now+900).records[0].sets,1),['reps']);
+});
+
+test('interrupting unrecorded cardio leaves no duration to add to history',()=>{
+ const data=addCardio(initial(),'A','Esteira',20,()=> 'cardio'),exercises=catalogFor(data,base);
+ const running=beginExercise(data,'e-cardio','g',exercises,now);
+ const stopped=interruptExercise(running,running.sessions[0].id,'e-cardio',exercises,now+9000);
+ assert.equal(exerciseDuration(stopped.sessions[0],'e-cardio'),0);
+ assert.deepEqual(stopped.records,[]);
+});
