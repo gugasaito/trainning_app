@@ -1,5 +1,5 @@
 import {localDate} from './calendar.mjs';
-import {checkedBodyProfile} from './evolution.mjs';
+import {checkedBodyProfile,evolutionRange} from './evolution.mjs';
 
 const metrics={weightKg:{label:'Peso',unit:'kg'},bodyFatPct:{label:'Gordura corporal',unit:'%'}};
 const dateLabel=date=>date.slice(8)+'/'+date.slice(5,7);
@@ -24,9 +24,30 @@ export function updateBodyMeasurement(profile,date,weight,fat,today=localDate())
   ...(weightKg===undefined?{}:{weightKg}),...(bodyFatPct===undefined?{}:{bodyFatPct})}]);
 }
 
-export function bodyCompositionRows(profile,days,today=localDate()){
- const start=days?new Date(Date.parse(today+'T12:00:00Z')-(days-1)*86400000).toISOString().slice(0,10):'';
- return profile.filter(row=>(row.weightKg!==undefined||row.bodyFatPct!==undefined)&&row.date<=today&&(!days||row.date>=start));
+const periods=[
+ ['week','Semana atual'],['previous','Semana passada'],['month','Este mês'],
+ ['quarter','Últimos três meses'],['year','Este ano'],['custom','Customizado']
+];
+
+export function bodyCompositionRange(mode,start,end,today=localDate()){
+ if(mode==='quarter'){
+  const date=new Date(today+'T12:00:00Z'),day=date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth()-3);
+  const limit=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+  date.setUTCDate(Math.min(day,limit)+1);
+  return [date.toISOString().slice(0,10),today];
+ }
+ if(mode==='year')return [today.slice(0,4)+'-01-01',today];
+ const range=evolutionRange(mode,start,end,today);
+ if(!range||range[0]>today||(mode==='custom'&&range[1]>today))return null;
+ return [range[0],range[1]>today?today:range[1]];
+}
+
+export function bodyCompositionRows(profile,range){
+ if(!range)return [];
+ const [start,end]=range;
+ return profile.filter(row=>(row.weightKg!==undefined||row.bodyFatPct!==undefined)&&row.date>=start&&row.date<=end);
 }
 
 export function evolutionTabs(active){
@@ -55,8 +76,10 @@ function measurementChart(rows,key){
  </svg><p id="body-chart-point" class="muted" aria-live="polite">${dateLabel(points.at(-1).date)} · ${display(values.at(-1),key)}</p>`;
 }
 
-export function bodyCompositionPanel(profile,key,days,today=localDate()){
- const all=bodyCompositionRows(profile,0,today),rows=bodyCompositionRows(profile,days,today);
+export function bodyCompositionPanel(profile,key,{mode,start,end},today=localDate()){
+ const range=bodyCompositionRange(mode,start,end,today);
+ const all=bodyCompositionRows(profile,['',today]),rows=bodyCompositionRows(profile,range);
+ const customDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'';
  return `<section aria-label="Composição corporal">
  <div class="body-metrics">${Object.entries(metrics).map(([metric,{label}])=>{
   const latest=all.findLast(row=>row[metric]!==undefined);
@@ -65,10 +88,12 @@ export function bodyCompositionPanel(profile,key,days,today=localDate()){
  <button type="button" class="body-primary" data-body-entry="+">+ Registrar medição</button>
  <article class="card body-chart-card"><div class="body-chart-controls">
  <div class="body-switch" role="group" aria-label="Métrica do gráfico">${Object.entries(metrics).map(([metric,{label}])=>`<button type="button" data-body-metric="${metric}" aria-pressed="${key===metric}">${label}</button>`).join('')}</div>
- <select id="body-period" aria-label="Período das medições">${[[30,'30 dias'],[90,'90 dias'],[365,'1 ano'],[0,'Tudo']].map(([value,label])=>`<option value="${value}" ${days===value?'selected':''}>${label}</option>`).join('')}</select>
- </div>${measurementChart(rows,key)}</article>
- <h2>Histórico de medições</h2>
- ${rows.length?`<div class="card body-history">${rows.slice().reverse().map(row=>`<button type="button" data-body-entry="${row.date}" aria-label="Editar medição de ${row.date.split('-').reverse().join('/')}"><span>${row.date.split('-').reverse().join('/')}</span><span>${display(row.weightKg,'weightKg')}</span><span>${display(row.bodyFatPct,'bodyFatPct')}</span><span aria-hidden="true">›</span></button>`).join('')}</div>`:'<p class="muted">Nenhuma medição no período.</p>'}</section>`;
+ <select id="body-period" aria-label="Período das medições">${periods.map(([value,label])=>`<option value="${value}" ${mode===value?'selected':''}>${label}</option>`).join('')}</select>
+ </div>
+ ${mode==='custom'?`<div class="evolution-dates"><label>Data inicial<input type="date" id="body-period-start" value="${customDate(start)}" max="${today}"></label><label>Data final<input type="date" id="body-period-end" value="${customDate(end)}" max="${today}"></label></div>`:''}
+ ${range?measurementChart(rows,key):'<p role="status">Selecione uma data inicial e uma data final até hoje. A data final deve ser igual ou posterior à inicial.</p>'}</article>
+ ${range?'<h2>Histórico de medições</h2>':''}
+ ${rows.length?`<div class="card body-history">${rows.slice().reverse().map(row=>`<button type="button" data-body-entry="${row.date}" aria-label="Editar medição de ${row.date.split('-').reverse().join('/')}"><span>${row.date.split('-').reverse().join('/')}</span><span>${display(row.weightKg,'weightKg')}</span><span>${display(row.bodyFatPct,'bodyFatPct')}</span><span aria-hidden="true">›</span></button>`).join('')}</div>`:range?'<p class="muted">Nenhuma medição no período.</p>':''}</section>`;
 }
 
 export function bodyMeasurementDialog(date,row,today=localDate()){
