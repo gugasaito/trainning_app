@@ -20,13 +20,22 @@ export function checkedBodyProfile(profile){
  if(!Array.isArray(profile)||profile.length>10000)throw Error('Perfil físico inválido.');
  const dates=new Set();
  return profile.map(row=>{
-  if(!row||!Number.isFinite(row.weightKg)||row.weightKg<=0||!Number.isFinite(row.heightCm)||row.heightCm<=0||dates.has(row.date))throw Error('Perfil físico inválido.');
-  isoWeek(row.date);dates.add(row.date);
-  return {date:row.date,weightKg:row.weightKg,heightCm:row.heightCm};
+  if(!row||dates.has(row.date))throw Error('Perfil físico inválido.');
+  const {date,weightKg,heightCm,bodyFatPct}=row;
+  isoWeek(date);dates.add(date);
+  const measurements={weightKg,heightCm,bodyFatPct};
+  const entries=Object.entries(measurements).filter(([,value])=>value!==undefined);
+  if(!entries.length||entries.some(([key,value])=>!Number.isFinite(value)||value<=0||(key==='bodyFatPct'&&value>=100)))throw Error('Perfil físico inválido.');
+  return {date,...Object.fromEntries(entries)};
  }).sort((a,b)=>a.date.localeCompare(b.date));
 }
 export function bodyProfileAt(profile,date){
- return (profile??[]).findLast(row=>row.date<=date);
+ const rows=(profile??[]).filter(row=>row.date<=date);
+ const latest=rows.at(-1);
+ if(!latest)return undefined;
+ return {...latest,
+  weightKg:rows.findLast(row=>row.weightKg!==undefined)?.weightKg,
+  heightCm:rows.findLast(row=>row.heightCm!==undefined)?.heightCm};
 }
 
 const perHour=(n,ms)=>n*3600000/ms;
@@ -82,8 +91,7 @@ export function evolutionPanel({mode,start,end,range,summary,profile,fmt,esc,met
  const options=[['week','Esta semana'],['day','Último dia'],['previous','Semana passada'],['month','Este mês'],['custom','Customizado']];
  const pct=n=>n===null?'Sem dados':fmt(n)+'%';
  const note=summary?.calories.partial?'Total parcial de calorias. ':'';
- return `<h1>Evolução</h1>
- <section class="week-summary" aria-label="Resumo da evolução">
+ return `<section class="week-summary" aria-label="Resumo da evolução">
  <label>Período<select id="evolution-period">${options.map(([key,label])=>`<option value="${key}" ${key===mode?'selected':''}>${label}</option>`).join('')}</select></label>
  ${mode==='custom'?`<div class="evolution-dates"><label>Data inicial<input type="date" id="evolution-start" value="${esc(start)}"></label><label>Data final<input type="date" id="evolution-end" value="${esc(end)}"></label></div>`:''}
  ${range?`<p class="week-summary-note">${range.map(d=>d.split('-').reverse().join('/')).join(' – ')}</p>`:''}
