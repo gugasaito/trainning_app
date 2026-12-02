@@ -288,3 +288,7 @@ body:has(.exercise-immersive) > main{
 .cloud-status-orbit{transform-origin:12px 12px;animation:cloud-status-spin 1.45s linear infinite}
 @keyframes cloud-status-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.cloud-status-orbit{animation:none}}
+
+#account-header{align-self:flex-start}
+#account-header .account-notices{contain:inline-size}
+#account-header .account-notices:not(:empty){margin-top:6px}
