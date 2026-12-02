@@ -284,6 +284,7 @@ body:has(.exercise-immersive) > main{
 .cloud-status svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .cloud-status-check{stroke:#50dc8c;stroke-width:2.2}
 .cloud-status-warning{stroke:#ffd453;stroke-width:2.2}
+.cloud-status-clock{stroke:#ffd453;stroke-width:1.8}
 .cloud-status-orbit{transform-origin:12px 12px;animation:cloud-status-spin 1.45s linear infinite}
 @keyframes cloud-status-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.cloud-status-orbit{animation:none}}
