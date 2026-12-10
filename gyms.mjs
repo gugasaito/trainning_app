@@ -8,11 +8,32 @@ export function addGym(data,name,id=globalThis.crypto.randomUUID()){
  return {...data,gyms:[...data.gyms,{id,name}]};
 }
 export const gymName=(data,id)=>data.gyms?.find(g=>g.id===id)?.name||'Academia não informada';
-export function references(data,exercise,session,equipment='',count=exercise.sets){
- if(!session?.gymId)return Array(count).fill(null);
+function referenceRows(data,exercise,session,equipment){
+ if(!session?.gymId)return [];
  const prior=data.sessions.filter(s=>s.id!==session.id&&s.gymId===session.gymId&&s.status==='finished'&&s.startedAt<session.startedAt).sort((a,b)=>b.startedAt-a.startedAt);
- const rows=prior.map(s=>({session:s,record:data.records.find(r=>r.sessionId===s.id&&r.exercise===exercise.id&&normalized(r.equipment)===normalized(equipment))})).filter(x=>x.record);
+ const matching=new Map();
+ for(const record of data.records){
+  if(record.exercise===exercise.id&&normalized(record.equipment)===normalized(equipment)&&!matching.has(record.sessionId))matching.set(record.sessionId,record);
+ }
+ return prior.flatMap(s=>matching.has(s.id)?[{session:s,record:matching.get(s.id)}]:[]);
+}
+export function references(data,exercise,session,equipment='',count=exercise.sets){
+ const rows=referenceRows(data,exercise,session,equipment);
  return Array.from({length:count},(_,i)=>{const hit=rows.find(x=>{const st=x.record.sets[i];return st&&st.value!==null&&(exercise.unit==='seg'||st.reps!==null)});return hit?{...hit.record.sets[i],startedAt:hit.session.startedAt,sessionId:hit.session.id}:null;});
+}
+export function loadProgression(data,exercise,session,equipment,index){
+ if(exercise.unit==='seg'||exercise.kind==='cardio')return null;
+ const sets=referenceRows(data,exercise,session,equipment).map(({record})=>record.sets[index]);
+ const valid=set=>set?.done!==false&&Number.isFinite(set?.value)&&Number.isInteger(set?.reps);
+ const entries=sets.filter(valid);
+ const latest=entries[0];
+ if(!latest)return null;
+ let count=0;
+ for(const set of entries){
+  if(set.value!==latest.value||set.reps!==latest.reps)break;
+  count++;
+ }
+ return {value:latest.value,reps:latest.reps,count};
 }
 export function preferredEquipment(data,exercise,session){
  if(!session?.gymId)return '';

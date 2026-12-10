@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {beginWorkout,beginExercise,setDone,interruptExercise,seriesImprovement,exerciseDuration} from '../workout-actions.mjs';import {createPlan,addCardio,catalogFor,validateCatalog} from '../plans.mjs';import {Accounts,blank,checked} from '../accounts.mjs';import {markExerciseDone} from '../exercise-time.mjs';import {transition} from '../session.mjs';import {workoutMarkup,numericPicker} from '../training-ui.mjs';import {references} from '../gyms.mjs';
+import {beginWorkout,beginExercise,setDone,interruptExercise,seriesImprovement,exerciseDuration} from '../workout-actions.mjs';import {createPlan,addCardio,catalogFor,validateCatalog} from '../plans.mjs';import {Accounts,blank,checked} from '../accounts.mjs';import {markExerciseDone} from '../exercise-time.mjs';import {transition} from '../session.mjs';import {workoutMarkup,numericPicker} from '../training-ui.mjs';import {references,loadProgression} from '../gyms.mjs';
 const base=JSON.parse(fs.readFileSync(new URL('../seed.json',import.meta.url))).exercises,now=1795521600000;
 const initial=()=>({...blank(),gyms:[{id:'g',name:'Centro'}]});
 test('start exercise creates session and interval atomically, requires gym and preserves original',()=>{const d=initial();assert.throws(()=>beginExercise(d,'A1','bad',base,now),/academia/);assert.equal(d.sessions.length,0);const n=beginExercise(d,'A1','g',base,now);assert.equal(n.sessions.length,1);assert.equal(n.sessions[0].exerciseIntervals[0].startedAt,now);assert.equal(n.sessions[0].startedAt,now);assert.ok(n.programStartDate);assert.deepEqual(checked(n,base),n);});
@@ -55,4 +55,48 @@ test('interrupting unrecorded cardio leaves no duration to add to history',()=>{
  const stopped=interruptExercise(running,running.sessions[0].id,'e-cardio',exercises,now+9000);
  assert.equal(exerciseDuration(stopped.sessions[0],'e-cardio'),0);
  assert.deepEqual(stopped.records,[]);
+});
+
+function progressionFixture(){
+ const data=beginExercise(initial(),'A1','g',base,now);
+ const active=data.sessions[0];
+ for(let offset=9;offset>=1;offset--){
+  const id='prior-'+offset;
+  const startedAt=now-offset*86400000;
+  data.sessions.push({id,day:active.day,week:active.week,gymId:active.gymId,status:'finished',startedAt,elapsed:1000,since:null,finishedAt:startedAt+1000});
+  data.records.push({exercise:'A1',week:active.week,sessionId:id,equipment:'Hack',sets:[
+   {value:offset===9?35:40.5,reps:10},
+   {value:42,reps:offset<=2?9:8},
+   {value:0,reps:12}
+  ],date:'',note:'',source:'app'});
+ }
+ return {data,active};
+}
+
+test('progression counts equal pairs independently, including sequences beyond four',()=>{
+ const {data,active}=progressionFixture(),exercise=base.find(e=>e.id==='A1');
+ assert.deepEqual(loadProgression(data,exercise,active,' hack ',0),{value:40.5,reps:10,count:8});
+ assert.deepEqual(loadProgression(data,exercise,active,'Hack',1),{value:42,reps:9,count:2});
+ assert.deepEqual(loadProgression(data,exercise,active,'Hack',2),{value:0,reps:12,count:9});
+ assert.equal(loadProgression(data,exercise,active,'Livre',0),null);
+ assert.equal(loadProgression(data,exercise,{...active,gymId:'different'},'Hack',0),null);
+ assert.equal(loadProgression(data,{...exercise,unit:'seg'},active,'Hack',0),null);
+});
+
+test('immersive fields show history before saving and completion writes only the current set',()=>{
+ const {data,active}=progressionFixture();
+ const markup=workoutMarkup({data,exercises:base,session:active,day:'A',planId:'default',gymId:'g',openExercises:new Set(),week:active.week});
+ assert.match(markup,/selected value="40.5"/);
+ assert.match(markup,/data-stage="increase"/);
+ assert.match(markup,/<strong>8<\/strong>/);
+ assert.equal(data.records.some(r=>r.sessionId===active.id),false);
+ const confirmed=setDone(data,active.id,'A1',0,base,now+500);
+ const record=confirmed.records.find(r=>r.sessionId===active.id);
+ assert.equal(record.equipment,'Hack');
+ assert.deepEqual(record.sets[0],{value:40.5,reps:10,done:true,completedAt:now+500});
+ assert.deepEqual(record.sets[1],{value:null,reps:null});
+ assert.deepEqual(checked(confirmed,base),confirmed);
+ record.sets[1]={value:44,reps:7};
+ const edited=setDone(confirmed,active.id,'A1',1,base,now+1000).records.find(r=>r.sessionId===active.id);
+ assert.deepEqual(edited.sets[1],{value:44,reps:7,done:true,completedAt:now+1000});
 });
