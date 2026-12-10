@@ -64,3 +64,12 @@ html:has(.exercise-immersive),html:has(.exercise-immersive .is-resting){backgrou
 .activity-hub .activity-date{flex:1 1 100%;width:100%;max-width:100%;min-width:0}
 .activity-hub .activity-date input{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 @media(min-width:521px){.activity-hub .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px)}.activity-hub .activity-date{grid-column:2;grid-row:1}}
+
+/* FB-056 · seleção visível e descanso sem painel ao redor */
+.gym-row select{color:#fff!important;background:#15232f!important;color-scheme:dark}
+.gym-row select option{background:#15232f;color:#fff}
+.rest-stage{min-height:calc(100dvh - 48px);padding:0;gap:26px;align-content:center;justify-content:center}
+.exercise-immersive .is-resting .focus-exercise,.exercise-immersive .is-resting .exercise-expanded{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.exercise-immersive .is-resting .exercise-row{display:none}
+.rest-circle{background:transparent!important;border:5px solid var(--fb-orange)!important;color:#fff!important;box-shadow:none!important;animation:none!important}
+.rest-circle span,.rest-circle strong{color:#fff}
