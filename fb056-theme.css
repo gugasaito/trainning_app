@@ -12,3 +12,16 @@ html:has(.exercise-immersive),html:has(.exercise-immersive .is-resting){backgrou
 .hr-horizon,.hr-hero{background:#192633;color:#fff}.hr-subhead,.hr-metrics small,.hr-foot{color:var(--fb-orange)}.hr-hero strong,.hr-metrics strong{color:#fff!important}.hr-plot text{fill:var(--fb-muted)}.hr-guide{stroke:#ffffff25}.hr-sample,.hr-dot{stroke:var(--fb-orange)}
 #plan-dialog,#entry-dialog,dialog{background:#192633;color:#fff;border-color:var(--fb-line)}
 @media(max-width:600px){.session-sticky{margin:0 0 16px}.week-summary{padding:18px 12px}.week-summary-metric{padding:16px 7px}.history-week{padding:10px}}
+
+/* FB-056 · ajustes aprovados no histórico e no registro de atividades */
+.history-page .history-week{background:transparent;border:0;border-radius:0;padding:0;margin:28px 0 42px}
+.history-page .week-heading{padding:0 0 10px}
+.activity-hub{background:#192633;border:1px solid #344555;color:#fff;max-width:100%;min-width:0;overflow:hidden}
+.activity-hub h2{color:#ff6a00}
+.activity-hub p{color:#aab8c5}
+.activity-hub .actions{min-width:0;max-width:100%}
+.activity-hub .activity-date{flex:1 1 180px;min-width:0;max-width:230px;color:#ff6a00}
+.activity-hub .activity-date input{display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.activity-hub button[data-activity-new]{background:#ff6a00;border-color:#ff6a00;color:#fff}
+.activity-hub .activity-suggestion{background:#15232f;border-color:#344555;color:#fff}
+@media(max-width:480px){.activity-hub .activity-date{flex-basis:100%;width:100%;max-width:100%}.history-page .history-week{padding:0}}
