@@ -25,3 +25,6 @@ html:has(.exercise-immersive),html:has(.exercise-immersive .is-resting){backgrou
 .activity-hub button[data-activity-new]{background:#ff6a00;border-color:#ff6a00;color:#fff}
 .activity-hub .activity-suggestion{background:#15232f;border-color:#344555;color:#fff}
 @media(max-width:480px){.activity-hub .activity-date{flex-basis:100%;width:100%;max-width:100%}.history-page .history-week{padding:0}}
+/* FB-056 · Histórico: BPM com o mesmo laranja das calorias ativas. */
+.history-page .health-integrated .health-metric-pair .hr-hero{background:#ce4a00;border-color:#ce4a00;color:#fff}
+.history-page .health-integrated .health-metric-pair .hr-hero strong,.history-page .health-integrated .health-metric-pair .hr-hero span,.history-page .health-integrated .health-metric-pair .hr-hero small{color:#fff}
