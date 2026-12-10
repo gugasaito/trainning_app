@@ -35,3 +35,10 @@ html:has(.exercise-immersive),html:has(.exercise-immersive .is-resting){backgrou
 .activity-hub .actions>.activity-date{width:100%;max-width:100%;min-width:0;margin:0}
 .activity-hub .activity-date input{width:100%;min-width:0;max-width:100%;margin-inline:0;padding-inline:10px}
 @media(max-width:520px){.activity-hub .actions{grid-template-columns:minmax(0,1fr)}.activity-hub .actions>[data-activity-new],.activity-hub .actions>[data-activity-discover],.activity-hub .actions>.activity-date{grid-column:1;min-width:0;width:100%;max-width:100%}}
+
+/* FB-056 · cards de atividades no histórico */
+.history-activity{background-image:linear-gradient(#101820d8,#101820ef),var(--fb-photo);background-size:cover;background-position:center}
+.history-page .health-integrated .hr-source{color:#fff;font-size:12px;line-height:1.6}
+.history-page .health-integrated .hr-exercise-note{font-size:12px;line-height:1.6;color:#fff}
+.history-page .health-integrated .hr-foot{font-size:12px;line-height:1.6;color:#fff}
+.history-page button.danger[data-delete-workout]{background:#c62828;color:#fff;border:1px solid #fff}

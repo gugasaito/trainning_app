@@ -13,6 +13,7 @@ function apply(){
  app.querySelectorAll('.session-sticky').forEach(el=>el.style.setProperty('--fb-photo',image('exercise')));
  app.querySelectorAll('.workout-tabs button').forEach((el,i)=>el.style.setProperty('--fb-photo',`url("${new URL(lists.exercise[i%lists.exercise.length],import.meta.url).href}")`));
  app.querySelectorAll('.history-workout').forEach((el,i)=>el.style.setProperty('--fb-photo',`url("${new URL(lists[i%2?'rest':'exercise'][i%lists[i%2?'rest':'exercise'].length],import.meta.url).href}")`));
+ app.querySelectorAll('.history-activity').forEach((el,i)=>{const group=i%2?'rest':'exercise';el.style.setProperty('--fb-photo',`url("${new URL(lists[group][i%lists[group].length],import.meta.url).href}")`);});
 }
 function advance(){const group=mode;current[group]=(current[group]+1)%lists[group].length;try{localStorage.setItem(key,JSON.stringify(current));}catch{}apply();}
 export function startPhotoRotation(){
