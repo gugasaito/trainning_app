@@ -57,3 +57,10 @@ html:has(.exercise-immersive),html:has(.exercise-immersive .is-resting){backgrou
 .history-page .health-integrated .hr-exercise-note{font-size:12px;line-height:1.6;color:#fff}
 .history-page .health-integrated .hr-foot{font-size:12px;line-height:1.6;color:#fff}
 .history-page button.danger[data-delete-workout]{background:#c62828;color:#fff;border:1px solid #fff}
+
+/* FB-056 · corrige o campo de data no quadro Registrar Atividade */
+.activity-hub{width:100%;min-width:0}
+.activity-hub .actions{display:flex;flex-wrap:wrap;min-width:0}
+.activity-hub .activity-date{flex:1 1 100%;width:100%;max-width:100%;min-width:0}
+.activity-hub .activity-date input{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+@media(min-width:521px){.activity-hub .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px)}.activity-hub .activity-date{grid-column:2;grid-row:1}}
