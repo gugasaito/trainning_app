@@ -28,3 +28,10 @@ html:has(.exercise-immersive),html:has(.exercise-immersive .is-resting){backgrou
 /* FB-056 · Histórico: BPM com o mesmo laranja das calorias ativas. */
 .history-page .health-integrated .health-metric-pair .hr-hero{background:#ce4a00;border-color:#ce4a00;color:#fff}
 .history-page .health-integrated .health-metric-pair .hr-hero strong,.history-page .health-integrated .health-metric-pair .hr-hero span,.history-page .health-integrated .health-metric-pair .hr-hero small{color:#fff}
+/* FB-056 · impede o controle de data de exceder o quadro em qualquer viewport. */
+.activity-hub,.activity-hub *{box-sizing:border-box}
+.activity-hub .actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,230px);align-items:end}
+.activity-hub .actions>[data-activity-new],.activity-hub .actions>[data-activity-discover]{min-width:0;max-width:100%}
+.activity-hub .actions>.activity-date{width:100%;max-width:100%;min-width:0;margin:0}
+.activity-hub .activity-date input{width:100%;min-width:0;max-width:100%;margin-inline:0;padding-inline:10px}
+@media(max-width:520px){.activity-hub .actions{grid-template-columns:minmax(0,1fr)}.activity-hub .actions>[data-activity-new],.activity-hub .actions>[data-activity-discover],.activity-hub .actions>.activity-date{grid-column:1;min-width:0;width:100%;max-width:100%}}
