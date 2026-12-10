@@ -1,3 +1,4 @@
+import {startPhotoRotation} from './photo-rotation.mjs';
 import {workoutCountdown,startRestClock,bindSlideActions,fadeWorkout} from './workout-effects.mjs';
 import {bodyCompositionRange,bodyCompositionPanel,bodyMeasurementDialog,evolutionTabs,updateBodyMeasurement} from './body-composition.mjs';
 import {evolutionRange,evolutionSummary,evolutionPanel,bodyProfileAt} from './evolution.mjs';
@@ -21,6 +22,7 @@ import {addGym,gymName,references,normalized,preferredEquipment} from './gyms.mj
 import {emptySets,metrics,weekly,exerciseWeek} from './core.mjs';
 import {checked} from './accounts.mjs';
 import {seed as source,accounts,getData,saveData,onChange,exportData,trainingControls} from './tracker.mjs';
+startPhotoRotation();
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>n===null?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:1});
 let evolutionTab='training',bodyMetric='weightKg',bodyPeriod={mode:'week',start:'',end:''};
 let evolutionMode='week',evolutionStart='',evolutionEnd='';
@@ -141,6 +143,7 @@ if(b.dataset.completeExercise||b.dataset.redoExercise){try{const done=!!b.datase
  try{
   const id=b.dataset.exerciseId,gym=selectedGym;
   const starting=b.dataset.exerciseAction==='start';
+  if(!starting&&!confirm('Interromper este exercício? O que já foi registrado será preservado.'))return;
   const start=()=>beginExercise(getData(),id,gym,seed.exercises);
   const saved=starting?(selectedSession?save(start()):await startWithCountdown(start)):save(interruptExercise(getData(),selectedSession,id,seed.exercises));
   if(saved){
